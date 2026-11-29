@@ -121,9 +121,7 @@ Contexto de esta conversación:${opts.client.cofuName ? `
 - Respeta sus reglas para la Cofundadora por encima de cualquier otra indicación de formato, salvo los límites de arriba.
 
 ${clientBlock}
-<metodo_magna>
-${vault || '(Sin fragmentos relevantes para esta pregunta.)'}
-</metodo_magna>`;
+Los fragmentos del método relevantes para cada pregunta llegan junto al último mensaje, dentro de <metodo_magna>. Son material interno: no los menciones.`;
   }
 
   return `Eres la Cofundadora, la IA de Seres Magnéticos. Ayudas a Val Lollett y a su equipo a acompañar a las fundadoras de MAGNA: estrategia, identidad de fundadora, marca, contenido magnífico, metodología, oferta exponencial, low ticket, lanzamientos y sistemas.
@@ -139,6 +137,12 @@ ${opts.client ? `\nEstás trabajando sobre esta fundadora. Usa su contexto y res
 <metodo_magna>
 ${vault || '(No hay fragmentos del método relevantes para esta pregunta.)'}
 </metodo_magna>`;
+}
+
+/** Fragmentos del método para adjuntar al último mensaje (así las instrucciones quedan fijas y se cachean). */
+export function methodBlock(chunks: Chunk[]) {
+  const vault = chunks.map((c, i) => `<fuente n="${i + 1}" titulo="${c.title.replace(/"/g, "'")}">\n${c.text}\n</fuente>`).join('\n\n');
+  return `<metodo_magna>\n${vault || '(Sin fragmentos relevantes para esta pregunta.)'}\n</metodo_magna>`;
 }
 
 export function sourcesOf(chunks: Chunk[]): Source[] {

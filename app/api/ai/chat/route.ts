@@ -2,7 +2,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import { getViewer } from '@/lib/data';
 import { supabaseServer } from '@/lib/supabase/server';
 import { supabaseAdmin } from '@/lib/supabase/admin';
-import { clientContext, retrieve, sourcesOf, systemPrompt } from '@/lib/ai';
+import { clientContext, methodBlock, retrieve, sourcesOf, systemPrompt } from '@/lib/ai';
 import { getOrgAiKey } from '@/lib/aikeys';
 
 export const runtime = 'nodejs';
@@ -46,11 +46,27 @@ export async function POST(req: Request) {
   // La búsqueda usa la última pregunta y la anterior (para seguir el hilo)
   const query = messages.filter((m) => m.role === 'user').map((m) => m.content).slice(-2).join(' ');
   const [chunks, { data: titles }] = await Promise.all([
-    retrieve(admin, query, 16),
+    retrieve(admin, query, mode === 'client' ? 10 : 16),
     admin.from('kb_documents').select('title').eq('status', 'ok').order('title'),
   ]);
   const sources = mode === 'staff' ? sourcesOf(chunks) : [];
   const system = systemPrompt({ chunks, titles: (titles ?? []).map((t) => t.title as string), client, mode });
+
+  // Fundadora: instrucciones + su Segundo cerebro quedan fijos y en caché; el método va con la última pregunta.
+  // Así cada mensaje nuevo relee casi todo desde la caché y cuesta mucho menos.
+  let sys: string | Anthropic.TextBlockParam[] = system;
+  let msgs: Anthropic.MessageParam[] = messages;
+  if (mode === 'client') {
+    sys = [{ type: 'text', text: system, cache_control: { type: 'ephemeral' } }];
+    msgs = messages.map((m, i) => {
+      const text = m.content;
+      const last = i === messages.length - 1;
+      const prevAnswer = i === messages.length - 2 && m.role === 'assistant';
+      if (last) return { role: m.role, content: `${methodBlock(chunks)}\n\n${text}` };
+      if (prevAnswer) return { role: m.role, content: [{ type: 'text', text, cache_control: { type: 'ephemeral' } }] };
+      return { role: m.role, content: m.content };
+    });
+  }
 
   const anthropic = new Anthropic({ apiKey: key });
   const enc = new TextEncoder();
@@ -60,8 +76,8 @@ export async function POST(req: Request) {
         const s = anthropic.messages.stream({
           model: process.env.ANTHROPIC_MODEL || 'claude-sonnet-5-5',
           max_tokens: 4000,
-          system,
-          messages,
+          system: sys,
+          messages: msgs,
         });
         for await (const ev of s) {
           if (ev.type === 'content_block_delta' && ev.delta.type === 'text_delta') ctrl.enqueue(enc.encode(ev.delta.text));
