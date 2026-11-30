@@ -34,7 +34,9 @@ export async function POST(req: Request) {
     return NextResponse.json({ skipped: 'Otra oferta' });
   }
   const name = [p.first, p.last].filter(Boolean).join(' ') || p.name || p.email.split('@')[0];
-  const r = await provisionFundadora({ name, email: p.email }, { invite: true });
+  // Pausado por decisión de Val (30 nov): se arma el portal pero no se manda la invitación.
+  // Para volver a mandarla sola, poner KAJABI_SEND_INVITE=true en Vercel.
+  const r = await provisionFundadora({ name, email: p.email }, { invite: process.env.KAJABI_SEND_INVITE === 'true' });
   return NextResponse.json(r, { status: r.status === 'error' ? 500 : 200 });
 }
 
