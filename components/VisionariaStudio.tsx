@@ -3,12 +3,14 @@
 import { useRef, useState } from 'react';
 import { marked } from 'marked';
 import { GENERATORS, type Generator } from '@/lib/generators';
+import { VAL_GENERATORS } from '@/lib/generators-val';
 import { saveGeneratedPiece } from '@/lib/actions';
 
 /** Visionaria: generadores guiados. La fundadora elige el formato, completa el formulario y edita la pieza. */
-export function VisionariaStudio({ slug, orgId }: { slug: string; orgId: string }) {
-  const [gk, setGk] = useState(GENERATORS[0].k);
-  const gen = GENERATORS.find((g) => g.k === gk)!;
+export function VisionariaStudio({ slug, orgId, mode = 'client' }: { slug: string; orgId: string; mode?: 'client' | 'val' }) {
+  const LIST = mode === 'val' ? VAL_GENERATORS : GENERATORS;
+  const [gk, setGk] = useState(LIST[0].k);
+  const gen = LIST.find((g) => g.k === gk)!;
   const [values, setValues] = useState<Record<string, Record<string, string>>>({});
   const [out, setOut] = useState('');
   const [busy, setBusy] = useState(false);
@@ -26,7 +28,7 @@ export function VisionariaStudio({ slug, orgId }: { slug: string; orgId: string 
     try {
       const r = await fetch('/api/ai/generate', {
         method: 'POST', headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ client: slug, gen: gk, values: vals, ...(extra ?? {}) }),
+        body: JSON.stringify({ mode, client: mode === 'val' ? undefined : slug, gen: gk, values: vals, ...(extra ?? {}) }),
       });
       if (!r.ok || !r.body) { setOut(`⚠️ ${await r.text()}`); return; }
       const rd = r.body.getReader();
@@ -53,14 +55,14 @@ export function VisionariaStudio({ slug, orgId }: { slug: string; orgId: string 
   return (
     <div className="vs">
       <div className="vs-tabs" role="tablist" aria-label="Formato">
-        {GENERATORS.map((g) => (
+        {LIST.map((g) => (
           <button key={g.k} role="tab" aria-selected={g.k === gk} className={`chip ${g.k === gk ? 'on' : ''}`} onClick={() => { setGk(g.k); setOut(''); }}>{g.label}</button>
         ))}
       </div>
 
       <section className="panel panel-pad">
         <h2 className="serif" style={{ fontSize: 26 }}>{gen.label}</h2>
-        <p className="muted small" style={{ marginBottom: 18 }}>{gen.about} Visionaria lo escribe con tu esencia y tu voz, desde tu Segundo cerebro.</p>
+        <p className="muted small" style={{ marginBottom: 18 }}>{gen.about} {mode === 'val' ? 'Lo escribe con tu voz, tu framework y lo que ya sabemos que funciona.' : 'Visionaria lo escribe con tu esencia y tu voz, desde tu Segundo cerebro.'}</p>
         <form className="stack" style={{ gap: 14 }} onSubmit={(e) => { e.preventDefault(); if (ready && !busy) void run(); }}>
           {gen.fields.map((f, i) => <Field key={`${gen.k}-${f.k}`} f={f} n={i + 1} value={vals[f.k] ?? ''} onChange={(v) => set(f.k, v)} />)}
           <div><button className="btn primary" disabled={!ready || busy}>{busy ? <><span className="spin" aria-hidden="true" />Escribiendo…</> : `Crear ${gen.title.toLowerCase()}`}</button></div>
@@ -76,7 +78,7 @@ export function VisionariaStudio({ slug, orgId }: { slug: string; orgId: string 
               <div className="row wrap" style={{ gap: 6 }}>
                 <button className="btn ghost sm" onClick={() => setEditing((e) => !e)}>{editing ? 'Ver' : 'Editar'}</button>
                 <button className="btn ghost sm" onClick={() => { void navigator.clipboard.writeText(out); setNote('Copiado'); }}>Copiar</button>
-                <button className="btn sm" onClick={async () => { const r = await saveGeneratedPiece(orgId, title(), out); setNote(r.ok ? 'Guardado en tu Biblioteca' : 'No se pudo guardar'); }}>Guardar en Biblioteca</button>
+                <button className="btn sm" onClick={async () => { const r = await saveGeneratedPiece(orgId, title(), out); setNote(r.ok ? (mode === 'val' ? 'Guardado en tus piezas' : 'Guardado en tu Biblioteca') : 'No se pudo guardar'); }}>{mode === 'val' ? 'Guardar' : 'Guardar en Biblioteca'}</button>
               </div>
             )}
           </div>

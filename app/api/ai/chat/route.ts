@@ -2,7 +2,7 @@ import Anthropic from '@anthropic-ai/sdk';
 import { getViewer } from '@/lib/data';
 import { supabaseServer } from '@/lib/supabase/server';
 import { supabaseAdmin } from '@/lib/supabase/admin';
-import { clientContext, methodBlock, retrieve, sourcesOf, systemPrompt } from '@/lib/ai';
+import { clientContext, methodBlock, retrieve, sourcesOf, systemPrompt, valSystemPrompt } from '@/lib/ai';
 import { getOrgAiKey } from '@/lib/aikeys';
 
 export const runtime = 'nodejs';
@@ -19,11 +19,11 @@ export async function POST(req: Request) {
   const v = await getViewer();
   if (!v) return new Response('No autorizado', { status: 401 });
 
-  const body = (await req.json().catch(() => null)) as { messages?: Msg[]; client?: string; mode?: 'staff' | 'client' } | null;
+  const body = (await req.json().catch(() => null)) as { messages?: Msg[]; client?: string; mode?: 'staff' | 'client' | 'val' } | null;
   const messages = (body?.messages ?? []).filter((m) => (m.role === 'user' || m.role === 'assistant') && m.content?.trim()).slice(-14);
   if (!messages.length || messages[messages.length - 1].role !== 'user') return new Response('Mensaje vacío', { status: 400 });
 
-  const mode = !v.isStaff || body?.mode === 'client' ? 'client' : 'staff';
+  const mode: 'staff' | 'client' | 'val' = !v.isStaff || body?.mode === 'client' ? 'client' : body?.mode === 'val' ? 'val' : 'staff';
   if (mode === 'client' && !body?.client) return new Response('Falta el cliente', { status: 400 });
 
   // La bóveda solo la lee el servidor; el cliente nunca recibe los documentos.
@@ -40,7 +40,7 @@ export async function POST(req: Request) {
     if (!key) return new Response('Conecta tu API key de Anthropic para usar tu Cofundadora.', { status: 402 });
   } else {
     key = process.env.ANTHROPIC_API_KEY;
-    if (!key) return new Response('Falta configurar ANTHROPIC_API_KEY en Vercel.', { status: 503 });
+    if (!key) return new Response('Todavía falta conectar la cuenta de Anthropic de Seres Magnéticos (ANTHROPIC_API_KEY en Vercel). Apenas esté, la Cofundadora se activa.', { status: 503 });
   }
 
   // La búsqueda usa la última pregunta y la anterior (para seguir el hilo)
@@ -50,13 +50,15 @@ export async function POST(req: Request) {
     admin.from('kb_documents').select('title').eq('status', 'ok').order('title'),
   ]);
   const sources = mode === 'staff' ? sourcesOf(chunks) : [];
-  const system = systemPrompt({ chunks, titles: (titles ?? []).map((t) => t.title as string), client, mode });
+  const system = mode === 'val'
+    ? await valSystemPrompt(admin, client)
+    : systemPrompt({ chunks, titles: (titles ?? []).map((t) => t.title as string), client, mode });
 
   // Fundadora: instrucciones + su Segundo cerebro quedan fijos y en caché; el método va con la última pregunta.
   // Así cada mensaje nuevo relee casi todo desde la caché y cuesta mucho menos.
   let sys: string | Anthropic.TextBlockParam[] = system;
   let msgs: Anthropic.MessageParam[] = messages;
-  if (mode === 'client') {
+  if (mode === 'client' || mode === 'val') {
     sys = [{ type: 'text', text: system, cache_control: { type: 'ephemeral' } }];
     msgs = messages.map((m, i) => {
       const text = m.content;

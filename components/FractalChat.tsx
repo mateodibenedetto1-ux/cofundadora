@@ -14,6 +14,13 @@ const STAFF_SUGGESTIONS = [
   '¿Qué debería priorizar esta semana?',
 ];
 
+const VAL_SUGGESTIONS = [
+  'Proponme los 6 reels de esta semana',
+  '¿Qué está funcionando en mis referentes que yo no estoy haciendo?',
+  '¿Qué fundadora necesita más acompañamiento hoy?',
+  'Escríbeme una historia de Invitación Directa para MAGNA',
+];
+
 const CLIENT_SUGGESTIONS = [
   '¿En qué fase estoy y cuál es mi próximo paso?',
   'Tengo muchas ideas a la vez, ayúdame a elegir una para hoy',
@@ -32,13 +39,13 @@ interface Props {
   /** Cliente fijo: oculta el selector (sección Fractal IA dentro de un cliente). */
   fixedClient?: string;
   /** "client": responde como consultor del cliente, con su API key, sin mostrar documentos internos. */
-  mode?: 'staff' | 'client';
+  mode?: 'staff' | 'client' | 'val';
   intro?: string;
 }
 
 export function FractalChat({ clients = [], initialClient, fixedClient, mode = 'staff', intro }: Props) {
   const [client, setClient] = useState(fixedClient ?? initialClient ?? '');
-  const SUGGESTIONS = mode === 'client' ? CLIENT_SUGGESTIONS : STAFF_SUGGESTIONS;
+  const SUGGESTIONS = mode === 'client' ? CLIENT_SUGGESTIONS : mode === 'val' && !client ? VAL_SUGGESTIONS : STAFF_SUGGESTIONS;
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
@@ -116,9 +123,9 @@ export function FractalChat({ clients = [], initialClient, fixedClient, mode = '
       <div className="ai-bar">
         {fixedClient ? <span className="muted small">{mode === 'client' ? 'Conoce tu Segundo cerebro, tu roadmap y tus tareas' : 'Con el contexto de esta fundadora'}</span> : (
           <label className="row" style={{ gap: 8 }}>
-            <span className="muted small">Contexto</span>
+            <span className="muted small">{mode === 'val' ? 'Hablar de' : 'Contexto'}</span>
             <select className="select" value={client} onChange={(e) => setClient(e.target.value)} disabled={busy}>
-              <option value="">Solo el método MAGNA</option>
+              <option value="">{mode === 'val' ? 'Seres Magnéticos (tu marca)' : 'Solo el método MAGNA'}</option>
               {clients.map((c) => <option key={c.slug} value={c.slug}>{c.name}</option>)}
             </select>
           </label>
@@ -150,7 +157,7 @@ export function FractalChat({ clients = [], initialClient, fixedClient, mode = '
                   </div>
                 ) : null}
               </>
-            ) : <p className="muted ai-typing">{mode === 'client' ? 'Pensando…' : 'Buscando en el método…'}</p>}
+            ) : <p className="muted ai-typing">{mode === 'staff' ? 'Buscando en el método…' : 'Pensando…'}</p>}
           </div>
         ))}
         <div ref={end} />
@@ -161,7 +168,7 @@ export function FractalChat({ clients = [], initialClient, fixedClient, mode = '
           ref={box}
           className="textarea"
           rows={2}
-          placeholder={mode === 'client' ? 'Cuéntale a tu Cofundadora en qué estás…' : 'Pregunta algo o pide un entregable…'}
+          placeholder={mode === 'client' ? 'Cuéntale a tu Cofundadora en qué estás…' : mode === 'val' ? 'Pídele una idea, un guion o una estrategia…' : 'Pregunta algo o pide un entregable…'}
           value={input}
           onChange={(e) => setInput(e.target.value)}
           onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); void send(input); } }}

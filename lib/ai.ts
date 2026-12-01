@@ -145,6 +145,25 @@ export function methodBlock(chunks: Chunk[]) {
   return `<metodo_magna>\n${vault || '(Sin fragmentos relevantes para esta pregunta.)'}\n</metodo_magna>`;
 }
 
+/**
+ * Cofundadora de Val (versión PRO): su cerebro (voz, framework, formatos, ofertas),
+ * el último radar de referentes y cómo vienen las fundadoras. Si eligió una fundadora, también su contexto.
+ */
+export async function valSystemPrompt(admin: ReturnType<typeof import('./supabase/admin').supabaseAdmin>, client: Awaited<ReturnType<typeof clientContext>>) {
+  const { VAL_BRAIN } = await import('./val-brain');
+  const { data: radar } = await admin.from('documents').select('title, body_md, created_at').like('title', 'Radar%').order('created_at', { ascending: false }).limit(1).maybeSingle();
+  const today = new Date().toLocaleDateString('es', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  return `${VAL_BRAIN}
+
+---
+
+Contexto de esta conversación:
+- Hoy es ${today}. Hablas con Val Lollett (o alguien de su equipo) dentro de su panel de Seres Magnéticos.
+- Cuando te pida contenido, sigue el framework y el formato de arriba y pasa la prueba de voz antes de entregar. Entrega en Markdown, listo para copiar.
+- Los fragmentos del método MAGNA relevantes llegan con cada mensaje dentro de <metodo_magna>.
+${radar ? `\n<ultimo_radar titulo="${radar.title}">\n${String(radar.body_md).slice(0, 15000)}\n</ultimo_radar>\n` : '\n(Todavía no hay un radar de referentes generado.)\n'}${client ? `\nVal eligió hablar de esta fundadora de MAGNA. Usa su contexto; nunca uses su nombre ni detalles en contenido público.\n<fundadora nombre="${client.name}">\n${client.text.slice(0, 30000)}\n</fundadora>` : ''}`;
+}
+
 export function sourcesOf(chunks: Chunk[]): Source[] {
   const seen = new Map<string, string>();
   for (const c of chunks) if (!seen.has(c.docId)) seen.set(c.docId, c.title);
