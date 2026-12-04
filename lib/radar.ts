@@ -44,11 +44,13 @@ export async function syncRadar(days = 8) {
   const { data: accounts } = await sb.from('radar_accounts').select('*').eq('active', true);
   const list = (accounts ?? []) as RadarAccount[];
   if (!list.length) return { posts: 0 };
-  const posts: RadarPost[] = [];
-  // De a tandas para no pasar el tiempo máximo de Apify
-  for (let i = 0; i < list.length; i += 8) {
-    posts.push(...(await fetchFromApify(list.slice(i, i + 8).map((a) => a.handle), days)));
-  }
+  // De a tandas en paralelo, para no pasar el tiempo máximo
+  const batches: string[][] = [];
+  for (let i = 0; i < list.length; i += 6) batches.push(list.slice(i, i + 6).map((a) => a.handle));
+  const results = await Promise.allSettled(batches.map((b) => fetchFromApify(b, days)));
+  const posts = results.flatMap((r) => (r.status === 'fulfilled' ? r.value : []));
+  const failed = results.find((r) => r.status === 'rejected') as PromiseRejectedResult | undefined;
+  if (!posts.length && failed) throw failed.reason;
   if (posts.length) await sb.from('radar_posts').upsert(posts.map((p) => ({ ...p, fetched_at: new Date().toISOString() })));
   return { posts: posts.length };
 }
