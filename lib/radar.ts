@@ -82,9 +82,9 @@ export async function writeRadarReport(days = 8) {
 
   const { VAL_BRAIN } = await import('./val-brain');
   const anthropic = new Anthropic({ apiKey: key });
-  const res = await anthropic.messages.create({
+  const res = await anthropic.messages.stream({
     model: process.env.ANTHROPIC_MODEL || 'claude-sonnet-5-5',
-    max_tokens: 8000,
+    max_tokens: 20000,
     system: [
       { type: 'text', text: VAL_BRAIN, cache_control: { type: 'ephemeral' } },
       { type: 'text', text: 'Eres la Cofundadora de Val y escribes su Radar semanal. Es un documento interno para Val y su equipo, en español neutro, en Markdown, claro y accionable. Usa solo los datos que te paso: no inventes métricas. Si una cuenta no tiene datos, dilo en una línea.' },
@@ -93,8 +93,9 @@ export async function writeRadarReport(days = 8) {
       role: 'user',
       content: `Período: últimos ${days} días.\n\n## Referentes\n${block('referente')}\n\n## Fundadoras de MAGNA\n${block('fundadora')}\n\nEscribe el Radar con estas secciones:\n1. **Lo más importante de la semana** (3 líneas).\n2. **Referentes:** las 5 publicaciones que mejor funcionaron (con enlace y por qué funcionaron: hook, formato, intención) y los patrones que se repiten.\n3. **Ideas para Val:** 5 ideas adaptadas a su voz y su framework (título, formato, intención, hook en su voz). Toma el principio, nunca copies frases.\n4. **Fundadoras:** una línea por fundadora: cuánto publicó, qué le funcionó y qué acompañamiento le vendría bien (para Val, interno). Marca primero a las que más necesitan apoyo.\n5. **Para la Cofundadora:** 3 aprendizajes cortos para tener en cuenta en las próximas propuestas.`,
     }],
-  });
-  const body = res.content.map((b) => (b.type === 'text' ? b.text : '')).join('');
+  }).finalMessage();
+  const body = res.content.map((b) => (b.type === 'text' ? b.text : '')).join('').trim();
+  if (!body) throw new Error(`La IA no devolvió el reporte (${res.stop_reason}). Vuelve a intentarlo.`);
   const title = `Radar · semana del ${new Date().toLocaleDateString('es', { day: 'numeric', month: 'long', year: 'numeric' })}`;
   await sb.from('documents').insert({ org_id: agency.id, kind: 'reporte', title, body_md: body, visible_to_client: false });
   return { title };
