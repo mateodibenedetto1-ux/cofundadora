@@ -14,6 +14,7 @@ const NAV = [
   { href: '/panel/radar', label: 'Radar', icon: 'eye' },
   { href: '/panel/clientes', label: 'Fundadoras', icon: 'users' },
   { href: '/panel/contenido', label: 'Métricas', icon: 'chart' },
+  { href: '/panel/reportes', label: 'Reportes', icon: 'doc' },
   { href: '/panel/metodo', label: 'Método', icon: 'book' },
   { href: '/panel/ajustes', label: 'Ajustes', icon: 'gear' },
 ];

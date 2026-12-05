@@ -9,7 +9,7 @@ import { ContentLabView } from './ContentLabView';
 const MSG: Record<string, string> = {
   ok: 'Listo, Instagram quedó conectado. La primera lectura de métricas tarda un par de minutos.',
   cancel: 'Se canceló la conexión con Instagram.',
-  config: 'La conexión con Instagram todavía no está habilitada. El equipo de Fractal la está configurando.',
+  config: 'La conexión con Instagram todavía no está habilitada. El equipo la está configurando.',
 };
 
 /** Laboratorio de contenido de un cliente (portal y panel). El acceso ya lo validó el layout. */

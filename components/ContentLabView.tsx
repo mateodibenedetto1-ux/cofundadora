@@ -118,7 +118,7 @@ export function ContentLabView({ lab, orgId, orgName, base, staff, own, connectH
           <div>
             <h2>Conectá tu Instagram</h2>
             <p className="fin-muted">
-              {own ? 'Conectá la cuenta de Instagram de Fractal (o la tuya) y' : staff ? `Cuando ${orgName} conecte su cuenta (o la conectes vos con su acceso)` : 'Cuando conectes tu cuenta'}{own ? '' : ','} vas a ver acá qué contenido trae vistas, cuál trae seguidores y cuál genera conversaciones, mes a mes.
+              {own ? 'Conecta tu cuenta de Instagram y' : staff ? `Cuando ${orgName} conecte su cuenta (o la conectes vos con su acceso)` : 'Cuando conectes tu cuenta'}{own ? '' : ','} vas a ver acá qué contenido trae vistas, cuál trae seguidores y cuál genera conversaciones, mes a mes.
             </p>
             <ul className="ct-steps">
               <li>La cuenta tiene que ser <b>profesional</b> (creador o empresa) y estar en un portfolio comercial de Meta.</li>
