@@ -151,7 +151,7 @@ export function methodBlock(chunks: Chunk[]) {
  */
 export async function valSystemPrompt(admin: ReturnType<typeof import('./supabase/admin').supabaseAdmin>, client: Awaited<ReturnType<typeof clientContext>>) {
   const { VAL_BRAIN } = await import('./val-brain');
-  const { data: radar } = await admin.from('documents').select('title, body_md, created_at').like('title', 'Radar%').order('created_at', { ascending: false }).limit(1).maybeSingle();
+  const { data: radar } = await admin.from('documents').select('title, body_md, created_at').like('title', 'Radar%').neq('body_md', '').order('created_at', { ascending: false }).limit(1).maybeSingle();
   const today = new Date().toLocaleDateString('es', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   return `${VAL_BRAIN}
 

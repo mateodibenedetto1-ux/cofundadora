@@ -84,7 +84,7 @@ async function generateForVal(body: { gen?: string; values?: Record<string, stri
   const values = body.values ?? {};
   const form = gen.fields.map((f) => `- ${f.label}: ${String(values[f.k] ?? '').trim() || '(sin completar)'}`).join('\n');
   const [{ VAL_BRAIN }, { FRAMEWORK_CONTENIDO }] = await Promise.all([import('@/lib/val-brain'), import('@/lib/magna-docs')]);
-  const { data: radar } = await supabaseAdmin().from('documents').select('title, body_md').like('title', 'Radar%').order('created_at', { ascending: false }).limit(1).maybeSingle();
+  const { data: radar } = await supabaseAdmin().from('documents').select('title, body_md').like('title', 'Radar%').neq('body_md', '').order('created_at', { ascending: false }).limit(1).maybeSingle();
 
   const system: Anthropic.TextBlockParam[] = [
     { type: 'text', text: `${VAL_BRAIN}\n\n<framework_contenido_magnifico_oficial>\n${FRAMEWORK_CONTENIDO}\n</framework_contenido_magnifico_oficial>`, cache_control: { type: 'ephemeral' } },

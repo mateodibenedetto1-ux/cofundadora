@@ -13,7 +13,7 @@ export default async function PanelHome() {
   const sb = await supabaseServer();
   const [journeys, { data: radar }] = await Promise.all([
     journeySummaries(clients.map((c) => c.id)),
-    sb.from('documents').select('title, body_md').like('title', 'Radar%').order('created_at', { ascending: false }).limit(1).maybeSingle(),
+    sb.from('documents').select('title, body_md').like('title', 'Radar%').neq('body_md', '').order('created_at', { ascending: false }).limit(1).maybeSingle(),
   ]);
   const radarLine = radar ? String(radar.body_md).replace(/[#*_>`-]/g, '').split('\n').map((l) => l.trim()).filter(Boolean).slice(1, 3).join(' ').slice(0, 220) : '';
   void milestones;

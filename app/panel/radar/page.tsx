@@ -18,7 +18,7 @@ export default async function Radar({ searchParams }: { searchParams: Promise<{ 
   const sb = await supabaseServer();
   const [{ data: accounts, error }, { data: reports }, { data: counts }] = await Promise.all([
     sb.from('radar_accounts').select('*').order('kind').order('name'),
-    sb.from('documents').select('id, title, body_md, created_at').eq('org_id', agency.id).like('title', 'Radar%').order('created_at', { ascending: false }).limit(12),
+    sb.from('documents').select('id, title, body_md, created_at').eq('org_id', agency.id).like('title', 'Radar%').neq('body_md', '').order('created_at', { ascending: false }).limit(12),
     sb.from('radar_posts').select('handle').gte('posted_at', new Date(Date.now() - 8 * 86400_000).toISOString()),
   ]);
   const list = (accounts ?? []) as RadarAccount[];
