@@ -41,6 +41,8 @@ async function fetchFromApify(handles: string[], days: number): Promise<RadarPos
 /** Trae lo nuevo de todas las cuentas activas y lo guarda. */
 export async function syncRadar(days = 8) {
   const sb = supabaseAdmin();
+  const { data: last } = await sb.from('radar_posts').select('fetched_at').order('fetched_at', { ascending: false }).limit(1).maybeSingle();
+  if (last && Date.now() - new Date(last.fetched_at).getTime() < 6 * 3600_000) return { posts: 0, reused: true };
   const { data: accounts } = await sb.from('radar_accounts').select('*').eq('active', true);
   const list = (accounts ?? []) as RadarAccount[];
   if (!list.length) return { posts: 0 };
@@ -82,7 +84,7 @@ export async function writeRadarReport(days = 8) {
 
   const { VAL_BRAIN } = await import('./val-brain');
   const anthropic = new Anthropic({ apiKey: key });
-  const res = await anthropic.messages.stream({
+  const stream = anthropic.messages.stream({
     model: process.env.ANTHROPIC_MODEL || 'claude-sonnet-5-5',
     max_tokens: 20000,
     system: [
@@ -93,9 +95,14 @@ export async function writeRadarReport(days = 8) {
       role: 'user',
       content: `Período: últimos ${days} días.\n\n## Referentes\n${block('referente')}\n\n## Fundadoras de MAGNA\n${block('fundadora')}\n\nEscribe el Radar con estas secciones:\n1. **Lo más importante de la semana** (3 líneas).\n2. **Referentes:** las 5 publicaciones que mejor funcionaron (con enlace y por qué funcionaron: hook, formato, intención) y los patrones que se repiten.\n3. **Ideas para Val:** 5 ideas adaptadas a su voz y su framework (título, formato, intención, hook en su voz). Toma el principio, nunca copies frases.\n4. **Fundadoras:** una línea por fundadora: cuánto publicó, qué le funcionó y qué acompañamiento le vendría bien (para Val, interno). Marca primero a las que más necesitan apoyo.\n5. **Para la Cofundadora:** 3 aprendizajes cortos para tener en cuenta en las próximas propuestas.`,
     }],
-  }).finalMessage();
-  const body = res.content.map((b) => (b.type === 'text' ? b.text : '')).join('').trim();
-  if (!body) throw new Error(`La IA no devolvió el reporte (${res.stop_reason}). Vuelve a intentarlo.`);
+  });
+  let body = '';
+  for await (const ev of stream) {
+    if (ev.type === 'content_block_delta' && ev.delta.type === 'text_delta') body += ev.delta.text;
+  }
+  body = body.trim();
+  const res = await stream.finalMessage().catch(() => null);
+  if (!body) throw new Error(`La IA no devolvió el reporte (${res?.stop_reason ?? 'sin respuesta'}; bloques: ${res?.content.map((c) => c.type).join(',') ?? '-'}). Vuelve a intentarlo.`);
   const title = `Radar · semana del ${new Date().toLocaleDateString('es', { day: 'numeric', month: 'long', year: 'numeric' })}`;
   await sb.from('documents').insert({ org_id: agency.id, kind: 'reporte', title, body_md: body, visible_to_client: false });
   return { title };
