@@ -1,4 +1,5 @@
 import 'server-only';
+import { unstable_cache } from 'next/cache';
 
 /**
  * Notion es la fuente única: la app lee y escribe las mismas bases que usan
@@ -90,7 +91,7 @@ function toPieza(p: any): Pieza {
 }
 
 /** Propuestas que esperan decisión de Val (nuevas o devueltas con "Ajustar"). */
-export async function propuestasPendientes(): Promise<Pieza[]> {
+async function propuestasPendientesRaw(): Promise<Pieza[]> {
   if (isDemo()) return DEMO_PROPUESTAS;
   const rows = await queryAll(DB.contenido(), {
     filter: {
@@ -105,7 +106,7 @@ export async function propuestasPendientes(): Promise<Pieza[]> {
 }
 
 /** Lo aprobado que todavía no se publicó: lo que la Productora tiene en curso. */
-export async function enProduccion(): Promise<Pieza[]> {
+async function enProduccionRaw(): Promise<Pieza[]> {
   if (isDemo()) return DEMO_PRODUCCION;
   const rows = await queryAll(DB.contenido(), {
     filter: {
@@ -188,7 +189,7 @@ export async function moverEstado(id: string, estado: (typeof PASOS_VAL)[number]
 
 export type Idea = { id: string; idea: string; detalle: string; creada: string; procesada: boolean };
 
-export async function ideasRecientes(): Promise<Idea[]> {
+async function ideasRecientesRaw(): Promise<Idea[]> {
   if (isDemo()) return DEMO_IDEAS;
   const json = await api(`databases/${DB.bandeja()}/query`, {
     method: 'POST',
@@ -312,3 +313,10 @@ export async function nuevaPropuesta(titulo: string, formato: string | null, cue
     await api('pages', { method: 'POST', body: { parent: { database_id: DB.contenido() }, properties, children } });
   }
 }
+
+/* Lectura con caché corta: cambiar de pestaña no vuelve a consultar Notion. Cualquier cambio desde la app la limpia al instante. */
+export const NOTION_TAG = 'notion-content';
+const opts = { revalidate: 60, tags: [NOTION_TAG] };
+export const propuestasPendientes = unstable_cache(propuestasPendientesRaw, ['nc-propuestas'], opts);
+export const enProduccion = unstable_cache(enProduccionRaw, ['nc-produccion'], opts);
+export const ideasRecientes = unstable_cache(ideasRecientesRaw, ['nc-ideas'], opts);

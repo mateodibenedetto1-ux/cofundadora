@@ -1,8 +1,8 @@
 'use server';
 
-import { revalidatePath } from 'next/cache';
+import { revalidatePath, revalidateTag } from 'next/cache';
 import { getViewer } from './data';
-import { decidir, guardarIdea, moverEstado, nuevaPropuesta, PASOS_VAL, type Decision } from './notion-content';
+import { decidir, guardarIdea, moverEstado, nuevaPropuesta, PASOS_VAL, NOTION_TAG, type Decision } from './notion-content';
 
 const BASE = '/panel/crear';
 async function staff() {
@@ -18,6 +18,7 @@ export async function decidirPieza(_: unknown, form: FormData) {
   if (!id || !['Aprobada', 'Ajustar', 'Descartada'].includes(decision)) return { error: 'Falta la decisión.' };
   if (decision === 'Ajustar' && !comentario.trim()) return { error: 'Cuéntale a la Cofundadora qué ajustar.' };
   try { await decidir(id, decision, comentario); } catch { return { error: 'No se pudo guardar en Notion. Inténtalo de nuevo.' }; }
+  revalidateTag(NOTION_TAG);
   revalidatePath(BASE);
   return { ok: decision };
 }
@@ -28,6 +29,7 @@ export async function nuevaIdea(_: unknown, form: FormData) {
   const detalle = String(form.get('detalle') ?? '').trim();
   if (!idea) return { error: 'Escribe la idea, aunque sea en una línea.' };
   try { await guardarIdea(idea, detalle); } catch { return { error: 'No se pudo guardar en Notion. Inténtalo de nuevo.' }; }
+  revalidateTag(NOTION_TAG);
   revalidatePath(BASE);
   return { ok: true };
 }
@@ -38,6 +40,7 @@ export async function moverPieza(_: unknown, form: FormData) {
   const estado = String(form.get('estado') ?? '');
   if (!id || !(PASOS_VAL as readonly string[]).includes(estado)) return { error: 'Falta el estado.' };
   try { await moverEstado(id, estado as (typeof PASOS_VAL)[number]); } catch { return { error: 'No se pudo guardar en Notion. Inténtalo de nuevo.' }; }
+  revalidateTag(NOTION_TAG);
   revalidatePath(BASE);
   revalidatePath(`${BASE}/pieza/${id}`);
   return { ok: estado };
@@ -47,6 +50,7 @@ export async function moverPieza(_: unknown, form: FormData) {
 export async function mandarAPropuestas(titulo: string, formato: string | null, cuerpo: string) {
   if (!(await staff())) return { ok: false, error: 'Sin acceso.' };
   try { await nuevaPropuesta(titulo, formato, cuerpo); } catch (e) { return { ok: false, error: e instanceof Error ? e.message : 'No se pudo guardar en Notion.' }; }
+  revalidateTag(NOTION_TAG);
   revalidatePath(BASE);
   return { ok: true };
 }
