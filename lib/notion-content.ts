@@ -6,7 +6,7 @@ import 'server-only';
  */
 
 const VERSION = '2022-06-28';
-const token = () => process.env.NOTION_CONTENT_TOKEN || process.env.NOTION_TOKEN;
+const token = () => process.env.NOTION_CONTENT_TOKEN;
 export const isDemo = () => !token();
 
 const DB = {
