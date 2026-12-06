@@ -116,15 +116,15 @@ export function ContentLabView({ lab, orgId, orgName, base, staff, own, connectH
       {!a ? (
         <section className="fin-card ct-connect">
           <div>
-            <h2>Conectá tu Instagram</h2>
+            <h2>Conecta tu Instagram</h2>
             <p className="fin-muted">
-              {own ? 'Conecta tu cuenta de Instagram y' : staff ? `Cuando ${orgName} conecte su cuenta (o la conectes vos con su acceso)` : 'Cuando conectes tu cuenta'}{own ? '' : ','} vas a ver acá qué contenido trae vistas, cuál trae seguidores y cuál genera conversaciones, mes a mes.
+              {own ? 'Conecta tu cuenta de Instagram y' : staff ? `Cuando ${orgName} conecte su cuenta (o la conectas tú con su acceso)` : 'Cuando conectes tu cuenta'}{own ? '' : ','} vas a ver aquí qué contenido trae vistas, cuál trae seguidores y cuál genera conversaciones, mes a mes.
             </p>
             <ul className="ct-steps">
               <li>La cuenta tiene que ser <b>profesional</b> (creador o empresa) y estar en un portfolio comercial de Meta.</li>
-              <li>En la ventana de Facebook marcá las cuentas de Instagram que querés ver acá. Si son varias, cada una queda con su propio tablero.</li>
+              <li>En la ventana de Facebook marca las cuentas de Instagram que quieres ver aquí. Si son varias, cada una queda con su propio tablero.</li>
               <li>Solo leemos métricas. No publicamos ni cambiamos nada.</li>
-              <li>Podés desconectarla cuando quieras desde esta misma pantalla.</li>
+              <li>Puedes desconectarla cuando quieras desde esta misma pantalla.</li>
             </ul>
             {ready
               ? <a className="btn primary" href={connectHref}>Conectar Instagram</a>
