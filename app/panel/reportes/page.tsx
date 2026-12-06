@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { getAgency, requireStaff } from '@/lib/data';
 import { supabaseServer } from '@/lib/supabase/server';
+import { supabaseAdmin } from '@/lib/supabase/admin';
 import { renderMarkdown } from '@/lib/md';
 import { RadarRun } from '@/components/RadarRun';
 
@@ -18,11 +19,11 @@ const TYPES = [
 export default async function Reportes({ searchParams }: { searchParams: Promise<{ t?: string; r?: string }> }) {
   const [, agency, sp] = await Promise.all([requireStaff(), getAgency(), searchParams]);
   if (!agency) notFound();
-  const type = TYPES.find((t) => t.k === sp.t) ?? TYPES[0];
+  const type = TYPES.find((t) => t.k === sp.t) ?? TYPES[1];
   const sb = await supabaseServer();
   let q = sb.from('documents').select('id, title, body_md, created_at').eq('org_id', agency.id).eq('kind', 'reporte').neq('body_md', '').order('created_at', { ascending: false }).limit(60);
   if (type.match) q = q.like('title', `${type.match}%`);
-  const [{ data: reports }, { data: acc }] = await Promise.all([q, sb.from('ig_accounts').select('username').eq('org_id', agency.id).limit(1).maybeSingle()]);
+  const [{ data: reports }, { data: acc }] = await Promise.all([q, supabaseAdmin().from('ig_accounts').select('username').eq('org_id', agency.id).limit(1).maybeSingle()]);
   const current = reports?.find((r) => r.id === sp.r) ?? reports?.[0];
   const missing = !process.env.ANTHROPIC_API_KEY ? 'Falta conectar Anthropic.' : !acc ? 'Primero conecta tu Instagram en Métricas.' : '';
 
