@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { disconnectInstagram, syncContentNow } from '@/lib/content-actions';
 import type { ContentLab, Window } from '@/lib/content-lab';
 import { ContentDashboard, type DashTab } from './ContentDashboard';
@@ -64,6 +65,28 @@ export function ContentLabView({ lab, orgId, orgName, base, staff, own, connectH
   const [sort, setSort] = useState<SortKey>('views');
   const [err, setErr] = useState<string | null>(null);
   const [tab, setTab] = useState<'resumen' | DashTab>('rendimiento');
+  const router = useRouter();
+  const [showNotice, setShowNotice] = useState(Boolean(notice));
+  const synced = Boolean(lab.account?.last_sync_at);
+
+  // El aviso de conexión no queda en la dirección: al recargar ya no aparece
+  useEffect(() => {
+    if (!notice) return;
+    const u = new URL(window.location.href);
+    ['ig', 'msg', 'n'].forEach((k) => u.searchParams.delete(k));
+    window.history.replaceState(null, '', u.pathname + u.search);
+  }, [notice]);
+
+  // Mientras corre la primera lectura, se refresca solo; cuando llegan los datos, el aviso se va
+  useEffect(() => {
+    if (!showNotice) return;
+    if (noticeKind === 'ok' && !synced) {
+      const t = setInterval(() => router.refresh(), 10_000);
+      return () => clearInterval(t);
+    }
+    const t = setTimeout(() => setShowNotice(false), noticeKind === 'ok' ? 4_000 : 10_000);
+    return () => clearTimeout(t);
+  }, [showNotice, noticeKind, synced, router]);
   const [days, setDays] = useState<7 | 30>(30);
   const mounted = useMounted();
   const a = lab.account;
@@ -110,7 +133,7 @@ export function ContentLabView({ lab, orgId, orgName, base, staff, own, connectH
         </nav>
       )}
 
-      {notice && <div className={`ct-notice ${noticeKind}`} role="status">{notice}</div>}
+      {notice && showNotice && <div className={`ct-notice ${noticeKind}`} role="status">{notice}</div>}
       {(err || a?.last_error) && <div className="ct-notice err" role="alert">Instagram respondió: {err ?? a?.last_error}</div>}
 
       {!a ? (
