@@ -5,7 +5,7 @@ import { supabaseAdmin } from '@/lib/supabase/admin';
 import { APP_URL } from '@/lib/env';
 
 export const runtime = 'nodejs';
-export const maxDuration = 120;
+export const maxDuration = 300;
 
 /** Vuelta del login de Instagram: guarda el token cifrado y hace la primera sincronización. */
 export async function GET(req: Request) {
