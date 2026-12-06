@@ -54,3 +54,37 @@ export async function mandarAPropuestas(titulo: string, formato: string | null, 
   revalidatePath(BASE);
   return { ok: true };
 }
+
+type Item = { titulo: string; formato: string; intencion: string; hook: string; angulo: string; cuerpo: string };
+
+/** "Mandar las 16 a Propuestas": separa la semana generada en piezas y crea cada una en el Calendario Val. */
+export async function mandarSemana(texto: string) {
+  if (!(await staff())) return { ok: false, error: 'Sin acceso.' };
+  const key = process.env.ANTHROPIC_API_KEY;
+  if (!key) return { ok: false, error: 'Falta ANTHROPIC_API_KEY.' };
+  const Anthropic = (await import('@anthropic-ai/sdk')).default;
+  const ai = new Anthropic({ apiKey: key });
+  const msg = await ai.messages.create({
+    model: process.env.ANTHROPIC_EXTRACT_MODEL || 'claude-haiku-5-5',
+    max_tokens: 16000,
+    system: 'Separas un documento de propuestas de contenido en piezas. Respondes SOLO con un array JSON válido, sin texto alrededor ni bloques de código.',
+    messages: [{ role: 'user', content: `Devuelve un array con una entrada por cada pieza propuesta (no incluyas la introducción ni el resumen). Campos:\n- titulo: el título de la pieza, sin numeración ni símbolos\n- formato: exactamente uno de "Reel", "Historias", "Carrusel", "Email"\n- intencion: exactamente uno de "Cautivar", "Conectar", "Convertir"\n- hook: el hook o primera frase propuesta\n- angulo: el ángulo y la estructura en 1 a 3 frases\n- cuerpo: todo el texto de esa pieza tal cual aparece en el documento (en Markdown)\n\nDocumento:\n\n${texto}` }],
+  });
+  const raw = msg.content.map((b) => (b.type === 'text' ? b.text : '')).join('').trim().replace(/^```(?:json)?/, '').replace(/```$/, '');
+  let items: Item[];
+  try { items = JSON.parse(raw.slice(raw.indexOf('['), raw.lastIndexOf(']') + 1)); } catch { return { ok: false, error: 'No pude separar las piezas. Vuelve a intentarlo.' }; }
+  if (!Array.isArray(items) || !items.length) return { ok: false, error: 'No encontré piezas en el documento.' };
+  // La semana de propuesta es el lunes que viene
+  const d = new Date(); d.setDate(d.getDate() + ((8 - d.getDay()) % 7 || 7));
+  const semana = d.toISOString().slice(0, 10);
+  let creadas = 0; const fallas: string[] = [];
+  for (let i = 0; i < items.length; i += 4) {
+    await Promise.all(items.slice(i, i + 4).map(async (it) => {
+      try { await nuevaPropuesta(it.titulo || 'Propuesta', it.formato || null, it.cuerpo || '', { intencion: it.intencion, hook: it.hook, angulo: it.angulo, semana }); creadas++; }
+      catch (e) { fallas.push(`${it.titulo}: ${e instanceof Error ? e.message.slice(0, 120) : 'error'}`); }
+    }));
+  }
+  revalidateTag(NOTION_TAG);
+  revalidatePath(BASE);
+  return { ok: creadas > 0, creadas, total: items.length, error: fallas.length ? fallas.join(' · ') : undefined };
+}

@@ -291,7 +291,10 @@ const DEMO_BLOQUES = [
 ];
 
 /** Lo que se genera en "Crear" entra a Propuestas como una pieza nueva, con el texto en el cuerpo de la página. */
-export async function nuevaPropuesta(titulo: string, formato: string | null, cuerpo: string) {
+export type Extra = { intencion?: string | null; hook?: string | null; angulo?: string | null; semana?: string | null };
+const rt = (t: string) => ({ rich_text: [{ text: { content: t.slice(0, 1900) } }] });
+
+export async function nuevaPropuesta(titulo: string, formato: string | null, cuerpo: string, extra: Extra = {}) {
   if (isDemo()) throw new Error('Falta conectar Notion.');
   const lineas = cuerpo.split('\n').map((l) => l.trim()).filter(Boolean).slice(0, 90);
   const children = lineas.map((l) => {
@@ -306,6 +309,10 @@ export async function nuevaPropuesta(titulo: string, formato: string | null, cue
     Propuesta: { select: { name: 'Propuesta' } },
   };
   if (formato) properties['Formato'] = { select: { name: formato } };
+  if (extra.intencion && ['Cautivar', 'Conectar', 'Convertir'].includes(extra.intencion)) properties['Intención'] = { select: { name: extra.intencion } };
+  if (extra.hook) properties['Hook'] = rt(extra.hook);
+  if (extra.angulo) properties['Ángulo y estructura'] = rt(extra.angulo);
+  if (extra.semana) properties['Semana de propuesta'] = { date: { start: extra.semana } };
   try {
     await api('pages', { method: 'POST', body: { parent: { database_id: DB.contenido() }, properties: { ...properties, Origen: { select: { name: 'Cofundadora' } } }, children } });
   } catch {

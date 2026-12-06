@@ -10,7 +10,7 @@ import { IdeaForm } from '@/components/hub/IdeaForm';
 
 export const metadata = { title: 'Contenido' };
 export const dynamic = 'force-dynamic';
-export const maxDuration = 60;
+export const maxDuration = 300;
 
 const TABS = [
   { k: 'propuestas', label: 'Propuestas' },
