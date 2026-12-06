@@ -1178,3 +1178,45 @@ button[aria-busy='true'] { cursor: progress; }
 .report-link { display: block; padding: 8px 10px; border-radius: 10px; color: inherit; text-decoration: none; }
 .report-link:hover { background: var(--raised); }
 .report-link.on { background: var(--brand-soft); }
+
+/* ---------- Contenido (Propuestas, Producción, Ideas desde Notion) ---------- */
+.ch-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; }
+.ch-card { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 18px 20px; transition: opacity .2s, transform .2s; }
+.ch-card.done { opacity: .45; transform: scale(.99); }
+.ch-card h3 { font-family: var(--serif, Georgia, serif); font-size: 22px; line-height: 1.15; margin: 10px 0 8px; font-weight: 400; }
+.ch-link { color: inherit; text-decoration: none; }
+.ch-link:hover { text-decoration: underline; }
+.ch-meta { display: flex; gap: 6px; flex-wrap: wrap; }
+.ch-tag { font-size: 11px; padding: 3px 9px; border-radius: 999px; border: 1px solid var(--line); color: var(--ink-2); }
+.ch-tag.Cautivar { color: #d9a35f; border-color: currentColor; }
+.ch-tag.Conectar { color: #d98c6f; border-color: currentColor; }
+.ch-tag.Convertir { color: #9fb07a; border-color: currentColor; }
+.ch-tag.Ajustar, .ch-tag.estado { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.ch-hook { font-family: var(--serif, Georgia, serif); font-style: italic; font-size: 17px; line-height: 1.35; color: var(--ink); margin-bottom: 8px; }
+.ch-angulo { color: var(--ink-2); font-size: 14px; }
+.ch-nota { margin-top: 10px; font-size: 13.5px; color: var(--ink-2); }
+.ch-ok { font-style: italic; color: var(--ok, #9fb07a); margin-top: 12px; }
+.ch-error { color: var(--danger, #e07a6a); font-size: 13.5px; margin-top: 8px; }
+.ch-kanban { display: grid; grid-template-columns: repeat(5, minmax(220px, 1fr)); gap: 12px; overflow-x: auto; padding-bottom: 8px; }
+.ch-kcol { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 14px 12px; min-height: 240px; align-self: start; display: flex; flex-direction: column; gap: 10px; }
+.ch-kcol.tuya { border-color: var(--ink-2); }
+.ch-kcol header { display: flex; justify-content: space-between; align-items: baseline; }
+.ch-kcol header h3 { font-size: 12px; letter-spacing: .14em; text-transform: uppercase; font-weight: 500; }
+.ch-tuya { font-size: 11px; letter-spacing: .12em; text-transform: uppercase; color: var(--ink-2); margin-top: -6px; }
+.ch-kcard { display: flex; flex-direction: column; gap: 6px; background: var(--raised); border: 1px solid var(--line); border-radius: 14px; padding: 12px; color: inherit; text-decoration: none; transition: border-color .15s; }
+.ch-kcard:hover { border-color: var(--muted); }
+.ch-khook { font-style: italic; font-size: 13px; color: var(--ink-2); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.ch-guion h4 { font-size: 11px; font-weight: 500; letter-spacing: .18em; text-transform: uppercase; color: var(--muted); margin: 20px 0 6px; }
+.ch-guion p, .ch-guion li { font-size: 16px; line-height: 1.6; margin: 6px 0; }
+.ch-guion hr { border: 0; border-top: 1px solid var(--line); margin: 20px 0; }
+.tp { position: fixed; inset: 0; z-index: 80; background: #0e0d0c; color: #f6efe6; display: flex; flex-direction: column; }
+.tp-bar { display: flex; flex-wrap: wrap; gap: 18px; align-items: center; padding: calc(14px + env(safe-area-inset-top)) 20px 14px; font-size: 13px; }
+.tp-bar label { display: flex; align-items: center; gap: 10px; }
+.tp-bar input[type='range'] { width: 110px; }
+.tp-x { color: #f6efe6; }
+.tp-text { flex: 1; overflow-y: auto; padding: 0 8vw; font-family: var(--serif, Georgia, serif); line-height: 1.32; scrollbar-width: none; cursor: pointer; }
+.tp-text::-webkit-scrollbar { display: none; }
+.tp-text p { margin: 0 auto 1.1em; max-width: 900px; }
+.tp-pad { height: 42vh; }
+.tp-guide { position: absolute; left: 0; right: 0; top: 46%; height: 2px; background: rgba(246, 239, 230, .25); pointer-events: none; }
+.tp-play { position: absolute; bottom: calc(22px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); min-width: 150px; background: #f6efe6; color: #0e0d0c; border-color: #f6efe6; }

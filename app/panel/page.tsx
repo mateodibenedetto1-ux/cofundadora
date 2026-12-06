@@ -38,8 +38,8 @@ export default async function PanelHome() {
         </Link>
         <Link href="/panel/crear" className="panel pro-card">
           <Icon name="pen" />
-          <b>Crear contenido</b>
-          <span className="muted small">Propuestas de la semana, reels, historias, carruseles y newsletters con tu voz.</span>
+          <b>Contenido</b>
+          <span className="muted small">Propuestas por decidir, producción con teleprompter, ideas y generadores con tu voz.</span>
         </Link>
         <Link href="/panel/radar" className="panel pro-card">
           <Icon name="eye" />

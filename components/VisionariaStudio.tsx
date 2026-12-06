@@ -5,6 +5,9 @@ import { marked } from 'marked';
 import { GENERATORS, type Generator } from '@/lib/generators';
 import { VAL_GENERATORS } from '@/lib/generators-val';
 import { saveGeneratedPiece } from '@/lib/actions';
+import { mandarAPropuestas } from '@/lib/hub-actions';
+
+const FORMATO: Record<string, string> = { reel: 'Reel', historias: 'Historias', carrusel: 'Carrusel', newsletter: 'Email' };
 
 /** Visionaria: generadores guiados. La fundadora elige el formato, completa el formulario y edita la pieza. */
 export function VisionariaStudio({ slug, orgId, mode = 'client' }: { slug: string; orgId: string; mode?: 'client' | 'val' }) {
@@ -79,6 +82,7 @@ export function VisionariaStudio({ slug, orgId, mode = 'client' }: { slug: strin
                 <button className="btn ghost sm" onClick={() => setEditing((e) => !e)}>{editing ? 'Ver' : 'Editar'}</button>
                 <button className="btn ghost sm" onClick={() => { void navigator.clipboard.writeText(out); setNote('Copiado'); }}>Copiar</button>
                 <button className="btn sm" onClick={async () => { const r = await saveGeneratedPiece(orgId, title(), out); setNote(r.ok ? (mode === 'val' ? 'Guardado en tus piezas' : 'Guardado en tu Biblioteca') : 'No se pudo guardar'); }}>{mode === 'val' ? 'Guardar' : 'Guardar en Biblioteca'}</button>
+                {mode === 'val' && gk !== 'semana' && <button className="btn primary sm" onClick={async () => { setNote('Mandando a Propuestas…'); const r = await mandarAPropuestas(title(), FORMATO[gk] ?? null, out); setNote(r.ok ? 'En Propuestas: Val la aprueba desde ahí' : `No se pudo mandar: ${r.error}`); }}>Mandar a propuestas</button>}
               </div>
             )}
           </div>

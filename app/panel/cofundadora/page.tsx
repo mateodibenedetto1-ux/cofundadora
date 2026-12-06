@@ -20,7 +20,7 @@ export default async function ValCofundadora() {
         <div className="panel" style={{ marginBottom: 16 }}>
           <b>Falta un paso para activarla</b>
           <p className="muted small" style={{ marginTop: 6 }}>
-            Conecta la cuenta de Anthropic de Seres Magnéticos: en Vercel, agrega la variable <code>ANTHROPIC_API_KEY</code> y vuelve a publicar. Desde ese momento funcionan la Cofundadora, Crear contenido y el Radar.
+            Conecta la cuenta de Anthropic de Seres Magnéticos: en Vercel, agrega la variable <code>ANTHROPIC_API_KEY</code> y vuelve a publicar. Desde ese momento funcionan la Cofundadora, Contenido y el Radar.
           </p>
         </div>
       )}

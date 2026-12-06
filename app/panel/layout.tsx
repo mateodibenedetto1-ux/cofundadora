@@ -10,7 +10,7 @@ import { MobileMenu } from '@/components/MobileMenu';
 const NAV = [
   { href: '/panel', label: 'Home', icon: 'home', exact: true },
   { href: '/panel/cofundadora', label: 'Cofundadora', icon: 'spark' },
-  { href: '/panel/crear', label: 'Crear contenido', icon: 'pen' },
+  { href: '/panel/crear', label: 'Contenido', icon: 'pen' },
   { href: '/panel/radar', label: 'Radar', icon: 'eye' },
   { href: '/panel/clientes', label: 'Fundadoras', icon: 'users' },
   { href: '/panel/contenido', label: 'Métricas', icon: 'chart' },
