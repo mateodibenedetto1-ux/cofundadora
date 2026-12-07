@@ -12,7 +12,9 @@ export function radarIdeas(md: string): RadarIdea[] {
   for (let i = start + 1; i < lines.length; i++) if (isSection(lines[i]) && /fundadoras|para la cofundadora|referentes|lo más importante/i.test(lines[i])) { end = i; break; }
   const body = lines.slice(start + 1, end);
   // Cada idea empieza en una línea sin sangría que abre un ítem, un subtítulo o un título en negrita
-  const opener = /^(\d+[.)]\s|[-*•]\s|#{3,5}\s|\*\*)/;
+  // Si las ideas tienen título (número, subtítulo o negrita), las viñetas son sus detalles; si no, cada viñeta es una idea
+  const titled = /^(\d+[.)]\s|#{3,5}\s|\*\*)/;
+  const opener = body.filter((l) => titled.test(l)).length >= 2 ? titled : /^(\d+[.)]\s|[-*•]\s|#{3,5}\s|\*\*)/;
   const chunks: string[][] = [];
   for (const l of body) {
     if (!l.trim()) continue;
