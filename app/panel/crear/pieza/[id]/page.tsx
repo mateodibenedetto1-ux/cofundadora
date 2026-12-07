@@ -5,11 +5,11 @@ import { pieza } from '@/lib/notion-content';
 import { PropuestaCard } from '@/components/hub/PropuestaCard';
 import { Teleprompter } from '@/components/hub/Teleprompter';
 import { MoverEstado } from '@/components/hub/MoverEstado';
+import { MarcarListo } from '@/components/hub/MarcarListo';
 
 export const metadata = { title: 'Pieza' };
 export const dynamic = 'force-dynamic';
 
-const fecha = (iso: string) => new Date(iso + 'T12:00:00').toLocaleDateString('es', { weekday: 'long', day: 'numeric', month: 'long' });
 
 export default async function PiezaPage({ params }: { params: Promise<{ id: string }> }) {
   await requireStaff();
@@ -33,13 +33,13 @@ export default async function PiezaPage({ params }: { params: Promise<{ id: stri
             {p.estado && <span className="ch-tag estado">{p.estado}</span>}
           </div>
           <h1 className="serif" style={{ fontSize: 36, margin: '12px 0 6px' }}>{p.titulo}</h1>
-          {p.publicacion && <p className="muted">Se publica el {fecha(p.publicacion)}.</p>}
           {p.hook && <p className="ch-hook" style={{ marginTop: 12 }}>“{p.hook}”</p>}
           {p.angulo && <p className="ch-angulo">{p.angulo}</p>}
           {p.propuesta === 'Aprobada' && (
             <div className="row" style={{ gap: 10, marginTop: 20, flexWrap: 'wrap' }}>
               <Teleprompter titulo={p.titulo} bloques={guion} />
               <MoverEstado id={p.id} estado={p.estado} />
+              <MarcarListo id={p.id} big />
             </div>
           )}
         </div>

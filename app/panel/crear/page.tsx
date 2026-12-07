@@ -8,6 +8,8 @@ import { enProduccion, ideasRecientes, isDemo, propuestasPendientes, type Pieza 
 import { PropuestaCard } from '@/components/hub/PropuestaCard';
 import { IdeaForm } from '@/components/hub/IdeaForm';
 import { HubTabs } from '@/components/hub/Tabs';
+import { MarcarListo } from '@/components/hub/MarcarListo';
+import { SavedPiece } from '@/components/hub/SavedPiece';
 
 export const metadata = { title: 'Contenido' };
 export const dynamic = 'force-dynamic';
@@ -29,11 +31,10 @@ const COLUMNAS: { titulo: string; estados: string[]; tuya?: boolean; vacio: stri
   { titulo: 'Para revisar', estados: ['Revisión', 'Corregir'], tuya: true, vacio: 'Nada para revisar.' },
   { titulo: 'Listo', estados: ['Aprobado'], vacio: 'Nada listo todavía.' },
 ];
-const dia = (iso: string) => new Date(iso + 'T12:00:00').toLocaleDateString('es', { day: 'numeric', month: 'short' });
 const cuando = (iso: string) => new Date(iso).toLocaleDateString('es', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
 /** Contenido: el sistema de contenido de Val (Propuestas, Producción, Ideas) en vivo desde Notion, más los generadores. */
-export default async function Contenido({ searchParams }: { searchParams: Promise<{ t?: string }> }) {
+export default async function Contenido({ searchParams }: { searchParams: Promise<{ t?: string; gen?: string; tema?: string; intencion?: string }> }) {
   const [, agency, sp] = await Promise.all([requireStaff(), getAgency(), searchParams]);
   if (!agency) notFound();
   const tab = TABS.find((t) => t.k === sp.t)?.k ?? 'propuestas';
@@ -64,7 +65,7 @@ export default async function Contenido({ searchParams }: { searchParams: Promis
         { k: 'propuestas', label: 'Propuestas', count: propuestas.length, body: <Propuestas piezas={propuestas} /> },
         { k: 'produccion', label: 'Producción', count: produccion.length, body: <Produccion piezas={produccion} /> },
         { k: 'ideas', label: 'Ideas', body: <Ideas /> },
-        { k: 'crear', label: 'Crear', body: <Crear orgId={agency.id} slug={agency.slug} /> },
+        { k: 'crear', label: 'Crear', body: <Crear orgId={agency.id} slug={agency.slug} gen={sp.gen} tema={sp.tema} intencion={sp.intencion} /> },
       ]} />
     </>
   );
@@ -98,15 +99,17 @@ function Produccion({ piezas }: { piezas: Pieza[] }) {
             <header><h3>{c.titulo}</h3><span className="muted">{lista.length}</span></header>
             {c.tuya && <p className="ch-tuya">Te toca a ti</p>}
             {lista.length ? lista.map((p) => (
-              <Link key={p.id} href={`/panel/crear/pieza/${p.id}`} className="ch-kcard">
-                <div className="ch-meta">
-                  {p.formato && <span className="ch-tag">{p.formato}</span>}
-                  {p.intencion && <span className={`ch-tag ${p.intencion}`}>{p.intencion}</span>}
-                </div>
-                <b>{p.titulo}</b>
-                {p.hook && <p className="ch-khook">“{p.hook}”</p>}
-                {p.publicacion && <small className="muted">Sale el {dia(p.publicacion)}</small>}
-              </Link>
+              <div key={p.id} className="ch-kcard">
+                <Link href={`/panel/crear/pieza/${p.id}`} className="ch-kbody">
+                  <div className="ch-meta">
+                    {p.formato && <span className="ch-tag">{p.formato}</span>}
+                    {p.intencion && <span className={`ch-tag ${p.intencion}`}>{p.intencion}</span>}
+                  </div>
+                  <b>{p.titulo}</b>
+                  {p.hook && <p className="ch-khook">“{p.hook}”</p>}
+                </Link>
+                <MarcarListo id={p.id} />
+              </div>
             )) : <p className="muted small">{c.vacio}</p>}
           </section>
         );
@@ -139,7 +142,7 @@ async function Ideas() {
   );
 }
 
-async function Crear({ orgId, slug }: { orgId: string; slug: string }) {
+async function Crear({ orgId, slug, gen, tema, intencion }: { orgId: string; slug: string; gen?: string; tema?: string; intencion?: string }) {
   const sb = await supabaseServer();
   const { data: saved } = await sb.from('documents').select('id, title, body_md, created_at').eq('org_id', orgId).eq('kind', 'nota').not('title', 'like', 'Radar%').order('created_at', { ascending: false }).limit(12);
   return (
@@ -150,19 +153,13 @@ async function Crear({ orgId, slug }: { orgId: string; slug: string }) {
           <p className="muted small" style={{ marginTop: 6 }}>Agrega <code>ANTHROPIC_API_KEY</code> en Vercel y vuelve a publicar.</p>
         </div>
       )}
-      <VisionariaStudio slug={slug} orgId={orgId} mode="val" />
+      <VisionariaStudio slug={slug} orgId={orgId} mode="val" initialGen={gen} initialValues={tema ? { tema, ...(intencion ? { intencion } : {}) } : undefined} />
       {!!saved?.length && (
         <section style={{ marginTop: 32 }}>
           <h2 className="serif" style={{ fontSize: 24, marginBottom: 12 }}>Tus piezas guardadas</h2>
           <div className="stack" style={{ gap: 8 }}>
             {saved.map((d) => (
-              <details key={d.id} className="panel panel-pad">
-                <summary className="row between" style={{ cursor: 'pointer' }}>
-                  <b>{d.title}</b>
-                  <span className="muted small">{new Date(d.created_at).toLocaleDateString('es', { day: 'numeric', month: 'short' })}</span>
-                </summary>
-                <div className="ai-md" style={{ marginTop: 12 }} dangerouslySetInnerHTML={{ __html: renderMarkdown(d.body_md) }} />
-              </details>
+              <SavedPiece key={d.id} title={d.title} body={d.body_md} date={new Date(d.created_at).toLocaleDateString('es', { day: 'numeric', month: 'short' })} html={renderMarkdown(d.body_md)} />
             ))}
           </div>
         </section>

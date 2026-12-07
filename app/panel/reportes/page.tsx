@@ -5,6 +5,7 @@ import { supabaseServer } from '@/lib/supabase/server';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { renderMarkdown } from '@/lib/md';
 import { RadarRun } from '@/components/RadarRun';
+import { radarIdeas } from '@/lib/radar-ideas';
 
 export const metadata = { title: 'Reportes' };
 export const dynamic = 'force-dynamic';
@@ -46,6 +47,20 @@ export default async function Reportes({ searchParams }: { searchParams: Promise
           <article className="panel panel-pad">
             <h2 className="serif" style={{ fontSize: 26, marginBottom: 4 }}>{current.title}</h2>
             <p className="muted small" style={{ marginBottom: 16 }}>{new Date(current.created_at).toLocaleDateString('es', { weekday: 'long', day: 'numeric', month: 'long' })}</p>
+            {current.title.startsWith('Radar') && radarIdeas(current.body_md).length > 0 && (
+              <div className="panel panel-pad" style={{ marginBottom: 18, background: 'var(--raised)' }}>
+                <h3 style={{ marginBottom: 4 }}>Ideas para Val</h3>
+                <p className="muted small" style={{ marginBottom: 10 }}>Elige una y se abre en Crear con la idea cargada, lista para desarrollar.</p>
+                <div className="stack" style={{ gap: 6 }}>
+                  {radarIdeas(current.body_md).map((idea, i) => (
+                    <div key={i} className="row between" style={{ gap: 10, padding: '8px 0', borderTop: i ? '1px solid var(--line)' : 'none' }}>
+                      <span className="small">{idea.titulo}</span>
+                      <Link className="btn sm primary" href={`/panel/crear?t=crear&gen=${idea.gen}&tema=${encodeURIComponent(idea.texto)}${idea.intencion ? `&intencion=${idea.intencion}` : ''}`}>Desarrollar</Link>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
             <div className="ai-md" dangerouslySetInnerHTML={{ __html: renderMarkdown(current.body_md) }} />
           </article>
         ) : (

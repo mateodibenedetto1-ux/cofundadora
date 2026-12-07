@@ -10,11 +10,12 @@ import { mandarAPropuestas, mandarSemana } from '@/lib/hub-actions';
 const FORMATO: Record<string, string> = { reel: 'Reel', historias: 'Historias', carrusel: 'Carrusel', newsletter: 'Email' };
 
 /** Visionaria: generadores guiados. La fundadora elige el formato, completa el formulario y edita la pieza. */
-export function VisionariaStudio({ slug, orgId, mode = 'client' }: { slug: string; orgId: string; mode?: 'client' | 'val' }) {
+export function VisionariaStudio({ slug, orgId, mode = 'client', initialGen, initialValues }: { slug: string; orgId: string; mode?: 'client' | 'val'; initialGen?: string; initialValues?: Record<string, string> }) {
   const LIST = mode === 'val' ? VAL_GENERATORS : GENERATORS;
-  const [gk, setGk] = useState(LIST[0].k);
+  const start = LIST.find((g) => g.k === initialGen)?.k ?? LIST[0].k;
+  const [gk, setGk] = useState(start);
   const gen = LIST.find((g) => g.k === gk)!;
-  const [values, setValues] = useState<Record<string, Record<string, string>>>({});
+  const [values, setValues] = useState<Record<string, Record<string, string>>>(initialValues ? { [start]: initialValues } : {});
   const [out, setOut] = useState('');
   const [busy, setBusy] = useState(false);
   const [editing, setEditing] = useState(false);

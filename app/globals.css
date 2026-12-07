@@ -1220,3 +1220,5 @@ button[aria-busy='true'] { cursor: progress; }
 .tp-pad { height: 42vh; }
 .tp-guide { position: absolute; left: 0; right: 0; top: 46%; height: 2px; background: rgba(246, 239, 230, .25); pointer-events: none; }
 .tp-play { position: absolute; bottom: calc(22px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); min-width: 150px; background: #f6efe6; color: #0e0d0c; border-color: #f6efe6; }
+.ch-kcard { gap: 8px; }
+.ch-kbody { display: flex; flex-direction: column; gap: 6px; color: inherit; text-decoration: none; }

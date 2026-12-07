@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 
 /** Teleprompter para grabar desde el celular o la compu: pantalla completa, desplazamiento automático. */
 export function Teleprompter({ titulo, bloques }: { titulo: string; bloques: { tipo: string; texto: string }[] }) {
@@ -11,13 +12,17 @@ export function Teleprompter({ titulo, bloques }: { titulo: string; bloques: { t
   const [espejo, setEspejo] = useState(false);
   const caja = useRef<HTMLDivElement>(null);
   const ultimo = useRef<number | null>(null);
+  const pos = useRef(0);
 
   useEffect(() => {
     if (!corriendo) { ultimo.current = null; return; }
+    if (caja.current) pos.current = caja.current.scrollTop;
     let raf = 0;
     const paso = (t: number) => {
       if (ultimo.current != null && caja.current) {
-        caja.current.scrollTop += ((t - ultimo.current) / 1000) * velocidad;
+        // La posición se lleva aparte: el navegador redondea scrollTop y los avances chicos se pierden
+        pos.current += ((t - ultimo.current) / 1000) * velocidad;
+        caja.current.scrollTop = Math.round(pos.current);
         if (caja.current.scrollTop + caja.current.clientHeight >= caja.current.scrollHeight - 2) setCorriendo(false);
       }
       ultimo.current = t;
@@ -56,7 +61,8 @@ export function Teleprompter({ titulo, bloques }: { titulo: string; bloques: { t
     );
   }
 
-  return (
+  // Se monta en <body>: así ocupa toda la pantalla aunque la página tenga transformaciones
+  return createPortal(
     <div className="tp" role="dialog" aria-label={`Teleprompter: ${titulo}`}>
       <div className="tp-bar">
         <button className="btn ghost tp-x" onClick={() => { setCorriendo(false); setAbierto(false); }}>Cerrar</button>
@@ -71,6 +77,7 @@ export function Teleprompter({ titulo, bloques }: { titulo: string; bloques: { t
       </div>
       <div className="tp-guide" aria-hidden />
       <button className="btn primary tp-play" onClick={() => setCorriendo((c) => !c)}>{corriendo ? 'Pausa' : 'Empezar'}</button>
-    </div>
+    </div>,
+    document.body,
   );
 }
