@@ -55,7 +55,8 @@ export async function getContentLab(orgId: string, wanted?: string | null): Prom
   // Cuentas del cliente: se muestra la pedida (?cuenta=) o la primera que se conectó
   const { data: chips } = await sb.from('ig_accounts').select('ig_user_id, username, picture, followers').eq('org_id', orgId).order('connected_at');
   const accounts = (chips ?? []) as AccountChip[];
-  const pick = accounts.find((a) => a.ig_user_id === wanted || a.username === wanted) ?? accounts[0];
+  const main = process.env.VAL_IG_USERNAME?.replace('@', '').toLowerCase();
+  const pick = accounts.find((a) => a.ig_user_id === wanted || a.username === wanted) ?? accounts.find((a) => main && a.username?.toLowerCase() === main) ?? accounts[0];
   const igId = pick?.ig_user_id ?? '__none__';
   const [{ data: acc }, { data: media }, { data: daily }] = await Promise.all([
     sb.from('ig_accounts').select('ig_user_id, username, name, picture, account_type, followers, media_count, connected_at, last_sync_at, last_error, summary').eq('org_id', orgId).eq('ig_user_id', igId).maybeSingle(),
