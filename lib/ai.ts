@@ -2,6 +2,7 @@ import 'server-only';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { BRAIN, MODULES, brainMarkdown, type BrainData } from './brain';
 import { VAL_INSTRUCTIONS } from './val-instructions';
+import { clip } from './text';
 
 /** Pedazo de un documento de la bóveda, listo para pasarle a la IA. */
 export interface Chunk { docId: string; title: string; module: string | null; text: string; score: number }
@@ -95,7 +96,7 @@ export async function clientContext(sb: SupabaseClient, slug: string) {
     text: [
       `# Fundadora: ${org.name} (MAGNA)`,
       filled ? brainMarkdown(data, org.name) : '_El Segundo cerebro todavía está vacío._',
-      data._brief ? `## Brand Brief subido por la fundadora\n${String(data._brief).slice(0, 20000)}` : '',
+      data._brief ? `## Brand Brief subido por la fundadora\n${clip(String(data._brief), 20000)}` : '',
       ms?.length ? `## Roadmap\n${ms.map((m) => `- ${m.done ? '[x]' : '[ ]'} ${m.title}${m.due_date ? ` (${m.due_date})` : ''}`).join('\n')}` : '',
       acts?.length ? `## Tareas abiertas\n${acts.map((a) => `- ${a.title}${a.responsable ? ` · ${a.responsable}` : ''}${a.due_date ? ` · ${a.due_date}` : ''}`).join('\n')}` : '',
     ].filter(Boolean).join('\n\n'),
@@ -106,7 +107,7 @@ export function systemPrompt(opts: { chunks: Chunk[]; titles: string[]; client: 
   const mods = MODULES.map((m) => `Fase ${m.n}: ${m.title}`).join(', ');
   const vault = opts.chunks.map((c, i) => `<fuente n="${i + 1}" titulo="${c.title.replace(/"/g, "'")}">\n${c.text}\n</fuente>`).join('\n\n');
   const clientBlock = opts.client
-    ? `${opts.client.rules ? `<reglas_del_cliente>\n${opts.client.rules}\n</reglas_del_cliente>\n` : ''}<cliente>\n${opts.client.text.slice(0, 40000)}\n</cliente>\n`
+    ? `${opts.client.rules ? `<reglas_del_cliente>\n${opts.client.rules}\n</reglas_del_cliente>\n` : ''}<cliente>\n${clip(opts.client.text, 40000)}\n</cliente>\n`
     : '';
 
   if (opts.mode === 'client' && opts.client) {
@@ -161,7 +162,7 @@ Contexto de esta conversación:
 - Hoy es ${today}. Hablas con Val Lollett (o alguien de su equipo) dentro de su panel de Seres Magnéticos.
 - Cuando te pida contenido, sigue el framework y el formato de arriba y pasa la prueba de voz antes de entregar. Entrega en Markdown, listo para copiar.
 - Los fragmentos del método MAGNA relevantes llegan con cada mensaje dentro de <metodo_magna>.
-${radar ? `\n<ultimo_radar titulo="${radar.title}">\n${String(radar.body_md).slice(0, 15000)}\n</ultimo_radar>\n` : '\n(Todavía no hay un radar de referentes generado.)\n'}${client ? `\nVal eligió hablar de esta fundadora de MAGNA. Usa su contexto; nunca uses su nombre ni detalles en contenido público.\n<fundadora nombre="${client.name}">\n${client.text.slice(0, 30000)}\n</fundadora>` : ''}`;
+${radar ? `\n<ultimo_radar titulo="${radar.title}">\n${clip(String(radar.body_md), 15000)}\n</ultimo_radar>\n` : '\n(Todavía no hay un radar de referentes generado.)\n'}${client ? `\nVal eligió hablar de esta fundadora de MAGNA. Usa su contexto; nunca uses su nombre ni detalles en contenido público.\n<fundadora nombre="${client.name}">\n${clip(client.text, 30000)}\n</fundadora>` : ''}`;
 }
 
 export function sourcesOf(chunks: Chunk[]): Source[] {

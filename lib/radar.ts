@@ -1,4 +1,5 @@
 import 'server-only';
+import { clip, wellFormed } from './text';
 import Anthropic from '@anthropic-ai/sdk';
 import { supabaseAdmin } from './supabase/admin';
 
@@ -29,7 +30,7 @@ async function fetchFromApify(handles: string[], days: number): Promise<RadarPos
       id: String(it.shortCode ?? it.id),
       handle: String(it.ownerUsername ?? '').toLowerCase(),
       url: (it.url as string) ?? null,
-      caption: typeof it.caption === 'string' ? it.caption.slice(0, 2200) : null,
+      caption: typeof it.caption === 'string' ? clip(it.caption, 2200) : null,
       type: (it.type as string) ?? null,
       posted_at: (it.timestamp as string) ?? null,
       likes: num(it.likesCount),
@@ -60,7 +61,7 @@ export async function syncRadar(days = 8) {
 const fmt = (p: RadarPost) => {
   const date = p.posted_at ? new Date(p.posted_at).toISOString().slice(0, 10) : '';
   const stats = [p.views != null ? `${p.views} vistas` : '', p.likes != null ? `${p.likes} likes` : '', p.comments != null ? `${p.comments} comentarios` : ''].filter(Boolean).join(' · ');
-  return `- [${date}] ${p.type ?? ''} · ${stats} · ${p.url ?? ''}\n  ${(p.caption ?? '').replace(/\s+/g, ' ').slice(0, 500)}`;
+  return `- [${date}] ${p.type ?? ''} · ${stats} · ${p.url ?? ''}\n  ${clip((p.caption ?? '').replace(/\s+/g, ' '), 500)}`;
 };
 
 /** Escribe el reporte semanal con la IA y lo guarda como documento interno. */
@@ -93,7 +94,7 @@ export async function writeRadarReport(days = 8) {
     ],
     messages: [{
       role: 'user',
-      content: `Período: últimos ${days} días.\n\n## Referentes\n${block('referente')}\n\n## Fundadoras de MAGNA\n${block('fundadora')}\n\nEscribe el Radar con estas secciones:\n1. **Lo más importante de la semana** (3 líneas).\n2. **Referentes:** las 5 publicaciones que mejor funcionaron (con enlace y por qué funcionaron: hook, formato, intención) y los patrones que se repiten.\n3. **Ideas para Val:** 5 ideas adaptadas a su voz y su framework (título, formato, intención, hook en su voz). Toma el principio, nunca copies frases.\n4. **Fundadoras:** una línea por fundadora: cuánto publicó, qué le funcionó y qué acompañamiento le vendría bien (para Val, interno). Marca primero a las que más necesitan apoyo.\n5. **Para la Cofundadora:** 3 aprendizajes cortos para tener en cuenta en las próximas propuestas.`,
+      content: wellFormed(`Período: últimos ${days} días.\n\n## Referentes\n${block('referente')}\n\n## Fundadoras de MAGNA\n${block('fundadora')}\n\nEscribe el Radar con estas secciones:\n1. **Lo más importante de la semana** (3 líneas).\n2. **Referentes:** las 5 publicaciones que mejor funcionaron (con enlace y por qué funcionaron: hook, formato, intención) y los patrones que se repiten.\n3. **Ideas para Val:** 5 ideas adaptadas a su voz y su framework (título, formato, intención, hook en su voz). Toma el principio, nunca copies frases.\n4. **Fundadoras:** una línea por fundadora: cuánto publicó, qué le funcionó y qué acompañamiento le vendría bien (para Val, interno). Marca primero a las que más necesitan apoyo.\n5. **Para la Cofundadora:** 3 aprendizajes cortos para tener en cuenta en las próximas propuestas.`),
     }],
   });
   let body = '';

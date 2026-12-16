@@ -9,6 +9,7 @@ import { PropuestaCard } from '@/components/hub/PropuestaCard';
 import { IdeaForm } from '@/components/hub/IdeaForm';
 import { HubTabs } from '@/components/hub/Tabs';
 import { MarcarListo } from '@/components/hub/MarcarListo';
+import { RadarRun } from '@/components/RadarRun';
 import { SavedPiece } from '@/components/hub/SavedPiece';
 
 export const metadata = { title: 'Contenido' };
@@ -72,13 +73,17 @@ export default async function Contenido({ searchParams }: { searchParams: Promis
 }
 
 function Propuestas({ piezas }: { piezas: Pieza[] }) {
-  if (!piezas.length) return <div className="panel empty">Todo decidido. Las próximas propuestas llegan el lunes.</div>;
+  const generar = <div className="row" style={{ justifyContent: 'flex-end' }}><RadarRun endpoint="/api/cron/propuestas" label="Generar propuestas de la semana" busyLabel="Escribiendo la semana… (2 a 4 minutos)" /></div>;
+  if (!piezas.length) return <div className="stack" style={{ gap: 12 }}>{generar}<div className="panel empty">Todo decidido. Las próximas propuestas llegan solas el domingo a la noche.</div></div>;
   const grupos = new Map<string, Pieza[]>();
   for (const p of piezas) grupos.set(p.formato ?? 'Otros', [...(grupos.get(p.formato ?? 'Otros') ?? []), p]);
   const rango = (k: string) => (ORDEN.includes(k) ? ORDEN.indexOf(k) : 99);
   return (
     <div className="stack" style={{ gap: 28 }}>
-      <p className="muted small">Aprueba lo que quieres que se produzca. Con “Ajustar”, la Cofundadora la reescribe y vuelve aquí.</p>
+      <div className="row between wrap" style={{ gap: 12 }}>
+        <p className="muted small">Aprueba lo que quieres que se produzca. Con “Ajustar”, la Cofundadora la reescribe y vuelve aquí. Las propuestas nuevas llegan solas el domingo a la noche.</p>
+        {generar}
+      </div>
       {[...grupos.keys()].sort((a, b) => rango(a) - rango(b)).map((k) => (
         <section key={k}>
           <h2 className="serif" style={{ fontSize: 22, marginBottom: 12 }}>{NOMBRE[k] ?? k} <span className="muted">· {grupos.get(k)!.length}</span></h2>

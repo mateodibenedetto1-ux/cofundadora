@@ -17,7 +17,7 @@ export function RadarRun({ disabled, reason, endpoint = '/api/radar', label = 'A
           try {
             const r = await fetch(endpoint, { method: 'POST' });
             const j = await r.json().catch(() => ({}));
-            if (j.ok) { setMsg(j.title && j.posts === undefined ? `Listo: ${j.title}.` : j.reused ? 'Listo: reporte nuevo con lo leído hoy.' : `Listo: ${j.posts ?? 0} publicaciones leídas.`); router.refresh(); }
+            if (j.ok) { setMsg(j.skipped ? 'Ya hay propuestas para esta semana.' : j.creadas != null ? `Listo: ${j.creadas} propuestas nuevas en el tablero.` : j.title && j.posts === undefined ? `Listo: ${j.title}.` : j.reused ? 'Listo: reporte nuevo con lo leído hoy.' : `Listo: ${j.posts ?? 0} publicaciones leídas.`); router.refresh(); }
             else setMsg(j.error ?? 'No se pudo actualizar.');
           } catch { setMsg('No se pudo conectar. Vuelve a intentarlo.'); }
           finally { setBusy(false); }

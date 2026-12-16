@@ -1,4 +1,5 @@
 import Anthropic from '@anthropic-ai/sdk';
+import { clip } from '@/lib/text';
 import { getViewer } from '@/lib/data';
 import { supabaseServer } from '@/lib/supabase/server';
 import { supabaseAdmin } from '@/lib/supabase/admin';
@@ -88,7 +89,7 @@ async function generateForVal(body: { gen?: string; values?: Record<string, stri
 
   const system: Anthropic.TextBlockParam[] = [
     { type: 'text', text: `${VAL_BRAIN}\n\n<framework_contenido_magnifico_oficial>\n${FRAMEWORK_CONTENIDO}\n</framework_contenido_magnifico_oficial>`, cache_control: { type: 'ephemeral' } },
-    { type: 'text', text: `Escribes contenido para la cuenta de Val (Seres Magnéticos). Val completó un formulario; tómalo como su pedido y no hagas preguntas: si falta algo, decide con criterio y déjalo marcado entre corchetes. Pasa la prueba de voz antes de entregar. Entrega en Markdown, listo para copiar.\n\nFormato pedido: ${gen.title}. ${gen.guide}${radar ? `\n\n<ultimo_radar titulo="${radar.title}">\n${String(radar.body_md).slice(0, 12000)}\n</ultimo_radar>` : ''}` },
+    { type: 'text', text: `Escribes contenido para la cuenta de Val (Seres Magnéticos). Val completó un formulario; tómalo como su pedido y no hagas preguntas: si falta algo, decide con criterio y déjalo marcado entre corchetes. Pasa la prueba de voz antes de entregar. Entrega en Markdown, listo para copiar.\n\nFormato pedido: ${gen.title}. ${gen.guide}${radar ? `\n\n<ultimo_radar titulo="${radar.title}">\n${clip(String(radar.body_md), 12000)}\n</ultimo_radar>` : ''}` },
   ];
   const user = body.previous && body.tweak
     ? `Esta es la pieza que escribiste:\n\n${body.previous.slice(0, 15000)}\n\nAjústala así: ${body.tweak}`

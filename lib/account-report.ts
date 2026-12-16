@@ -1,4 +1,5 @@
 import 'server-only';
+import { clip, wellFormed } from './text';
 import Anthropic from '@anthropic-ai/sdk';
 import { supabaseAdmin } from './supabase/admin';
 
@@ -70,7 +71,7 @@ export async function writeAccountReport(days = 7, manual?: ManualWeek) {
     ? `\n\n**Cuenta en la semana (Meta Business Suite)**\n\n| Métrica | Valor |\n| --- | --- |\n${Object.entries(manual.account).map(([k, v]) => `| ${k} | ${typeof v === 'number' ? v.toLocaleString('es') : v} |`).join('\n')}`
     : '';
 
-  const pieces = [...cur].sort((x, y) => (y.views ?? 0) - (x.views ?? 0)).map((m) => `- ${m.posted_at?.slice(0, 10)} · ${kind(m)} · ${m.views ?? 0} vistas · ${m.reach ?? 0} alcance · ${m.comments ?? 0} coment. · ${m.saved ?? 0} guard. · ${m.shares ?? 0} compart. · ${m.follows ?? 0} seguidores${m.avg_watch_ms ? ` · ${(m.avg_watch_ms / 1000).toFixed(1)} s vistos en promedio` : ''} · ${m.permalink ?? ''}\n  ${(m.caption ?? '').replace(/\s+/g, ' ').slice(0, 400)}`).join('\n') || '- (sin publicaciones esta semana)';
+  const pieces = [...cur].sort((x, y) => (y.views ?? 0) - (x.views ?? 0)).map((m) => `- ${m.posted_at?.slice(0, 10)} · ${kind(m)} · ${m.views ?? 0} vistas · ${m.reach ?? 0} alcance · ${m.comments ?? 0} coment. · ${m.saved ?? 0} guard. · ${m.shares ?? 0} compart. · ${m.follows ?? 0} seguidores${m.avg_watch_ms ? ` · ${(m.avg_watch_ms / 1000).toFixed(1)} s vistos en promedio` : ''} · ${m.permalink ?? ''}\n  ${clip((m.caption ?? '').replace(/\s+/g, ' '), 400)}`).join('\n') || '- (sin publicaciones esta semana)';
 
   const { VAL_BRAIN } = await import('./val-brain');
   const anthropic = new Anthropic({ apiKey: key });
@@ -83,7 +84,7 @@ export async function writeAccountReport(days = 7, manual?: ManualWeek) {
     ],
     messages: [{
       role: 'user',
-      content: `Semana: ${fmtDay(from)} al ${fmtDay(now)}.\n\n## Números (calculados por la app)\n${numbers}${accountTable}${manual?.note ? `\n\nNota: ${manual.note}` : ''}\n\n## Piezas de la semana\n${pieces}\n\nEscribe el informe con estas secciones (no repitas la tabla, ya se muestra arriba):\n1. **La semana en 3 líneas.**\n2. **Lo que mejor funcionó:** las 3 piezas destacadas (enlace, qué la hizo funcionar: hook, formato, intención, pilar).\n3. **Lo que no funcionó y por qué** (2 o 3 piezas).\n4. **Qué confirma o cambia de lo que ya sabemos que funciona.**\n5. **Decisiones para la semana que viene:** 3 decisiones concretas para Val (qué repetir, qué dejar, qué probar).\n6. **Para la Cofundadora:** 2 aprendizajes para las próximas propuestas.`,
+      content: wellFormed(`Semana: ${fmtDay(from)} al ${fmtDay(now)}.\n\n## Números (calculados por la app)\n${numbers}${accountTable}${manual?.note ? `\n\nNota: ${manual.note}` : ''}\n\n## Piezas de la semana\n${pieces}\n\nEscribe el informe con estas secciones (no repitas la tabla, ya se muestra arriba):\n1. **La semana en 3 líneas.**\n2. **Lo que mejor funcionó:** las 3 piezas destacadas (enlace, qué la hizo funcionar: hook, formato, intención, pilar).\n3. **Lo que no funcionó y por qué** (2 o 3 piezas).\n4. **Qué confirma o cambia de lo que ya sabemos que funciona.**\n5. **Decisiones para la semana que viene:** 3 decisiones concretas para Val (qué repetir, qué dejar, qué probar).\n6. **Para la Cofundadora:** 2 aprendizajes para las próximas propuestas.`),
     }],
   });
   let body = '';

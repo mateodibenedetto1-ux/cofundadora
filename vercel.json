@@ -7,6 +7,10 @@
     {
       "path": "/api/cron/radar",
       "schedule": "0 12 * * 0"
+    },
+    {
+      "path": "/api/cron/propuestas",
+      "schedule": "0 1 * * 1"
     }
   ]
 }

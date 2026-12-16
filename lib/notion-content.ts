@@ -321,6 +321,13 @@ export async function nuevaPropuesta(titulo: string, formato: string | null, cue
   }
 }
 
+/** Cuántas piezas ya tienen esta semana de propuesta (para no duplicar las automáticas). */
+export async function piezasDeSemana(lunes: string) {
+  if (isDemo()) return 0;
+  const rows = await queryAll(DB.contenido(), { filter: { property: 'Semana de propuesta', date: { equals: lunes } } });
+  return rows.length;
+}
+
 /* Lectura con caché corta: cambiar de pestaña no vuelve a consultar Notion. Cualquier cambio desde la app la limpia al instante. */
 export const NOTION_TAG = 'notion-content';
 const opts = { revalidate: 60, tags: [NOTION_TAG] };
