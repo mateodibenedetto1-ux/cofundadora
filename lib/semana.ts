@@ -22,8 +22,13 @@ const ai = () => {
 };
 
 async function streamText(params: Anthropic.MessageStreamParams) {
+  const s = ai().messages.stream(params);
   let out = '';
-  for await (const ev of ai().messages.stream(params)) if (ev.type === 'content_block_delta' && ev.delta.type === 'text_delta') out += ev.delta.text;
+  for await (const ev of s) if (ev.type === 'content_block_delta' && ev.delta.type === 'text_delta') out += ev.delta.text;
+  if (!out.trim()) {
+    const m = await s.finalMessage();
+    throw new Error(`La IA no devolvió texto (motivo: ${m.stop_reason}; bloques: ${m.content.map((b) => b.type).join(', ') || 'ninguno'}; tokens: ${m.usage.output_tokens}).`);
+  }
   return out;
 }
 
