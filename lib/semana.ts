@@ -21,13 +21,13 @@ const ai = () => {
   return new Anthropic({ apiKey: key });
 };
 
-async function streamText(params: Anthropic.MessageStreamParams) {
+async function streamText(params: Anthropic.MessageStreamParams, minChars = 1) {
   const s = ai().messages.stream(params);
   let out = '';
   for await (const ev of s) if (ev.type === 'content_block_delta' && ev.delta.type === 'text_delta') out += ev.delta.text;
-  if (!out.trim()) {
-    const m = await s.finalMessage();
-    throw new Error(`La IA no devolvió texto (motivo: ${m.stop_reason}; bloques: ${m.content.map((b) => b.type).join(', ') || 'ninguno'}; tokens: ${m.usage.output_tokens}).`);
+  const m = await s.finalMessage();
+  if (out.trim().length < minChars || m.stop_reason === 'max_tokens') {
+    throw new Error(`La IA no terminó el texto (motivo: ${m.stop_reason}; bloques: ${m.content.map((b) => b.type).join(', ') || 'ninguno'}; tokens de salida: ${m.usage.output_tokens}; caracteres: ${out.length}).`);
   }
   return out;
 }
@@ -76,7 +76,7 @@ export async function propuestasAutomaticas(semanaPedida?: string) {
     max_tokens: 14000,
     system,
     messages: [{ role: 'user', content: `Semana del lunes ${semana}. Momento del negocio: Semana normal (MAGNA abierta a aplicaciones). Usa lo que dice el último informe (qué repetir, qué dejar, qué probar) y las ideas del radar.` }],
-  });
+  }, 4000);
   if (!texto.trim()) throw new Error('La IA no devolvió propuestas.');
   await sb.from('documents').insert({ org_id: (await sb.from('organizations').select('id').eq('kind', 'agency').limit(1).maybeSingle()).data?.id, kind: 'nota', title: `Propuestas de la semana · ${semana}`, body_md: texto, visible_to_client: false });
   return { ...(await enviarSemana(texto, semana)), skipped: false };
