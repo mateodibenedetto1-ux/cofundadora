@@ -23,7 +23,7 @@ const ai = () => {
 
 async function streamText(params: Anthropic.MessageStreamParams, minChars = 1) {
   // Sin razonamiento previo: si no, se come los tokens y la semana sale cortada o vacía
-  const s = ai().messages.stream({ ...params, thinking: { type: 'disabled' } });
+  const s = ai().messages.stream({ ...params, thinking: { type: 'between_tools' } });
   let out = '';
   for await (const ev of s) if (ev.type === 'content_block_delta' && ev.delta.type === 'text_delta') out += ev.delta.text;
   const m = await s.finalMessage();
